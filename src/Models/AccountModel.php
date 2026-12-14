@@ -18,10 +18,6 @@ class AccountModel extends BaseModel
                 ]
             );
             $userId = (int) $this->pdo->lastInsertId();
-            $this->query(
-                "INSERT INTO roles_users (role_id, user_id) SELECT id, :user_id FROM roles WHERE role_name = 'USER'",
-                ['user_id' => $userId]
-            );
             $this->pdo->commit();
             return $userId;
         } catch (\Throwable $error) {
@@ -50,7 +46,7 @@ class AccountModel extends BaseModel
     public function publicUsers(): array
     {
         return $this->rows(
-            "SELECT DISTINCT u.id, u.user_name FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE u.active = 1 AND r.role_name IN ('USER', 'ADMIN', 'ADMIN_ADMIN') AND NOT EXISTS (SELECT 1 FROM roles_users bru JOIN roles br ON br.id = bru.role_id WHERE bru.user_id = u.id AND br.role_name IN ('BLOCKED', 'DELETED')) ORDER BY u.user_name"
+            "SELECT u.id, u.user_name FROM users u WHERE u.active = 1 AND NOT EXISTS (SELECT 1 FROM roles_users bru JOIN roles br ON br.id = bru.role_id WHERE bru.user_id = u.id AND br.role_name IN ('BLOCKED', 'DELETED')) ORDER BY u.user_name"
         );
     }
 
@@ -64,7 +60,7 @@ class AccountModel extends BaseModel
     public function allUsers(): array
     {
         return $this->rows(
-            'SELECT u.id, u.user_name, u.email, u.phone, u.active, GROUP_CONCAT(r.role_name ORDER BY r.role_name SEPARATOR ", ") AS roles, GROUP_CONCAT(r.id ORDER BY r.id SEPARATOR ",") AS role_ids FROM users u LEFT JOIN roles_users ru ON ru.user_id = u.id LEFT JOIN roles r ON r.id = ru.role_id GROUP BY u.id ORDER BY u.id'
+            "SELECT u.id, u.user_name, u.email, GROUP_CONCAT(r.role_name ORDER BY r.role_name SEPARATOR ', ') AS roles, GROUP_CONCAT(r.id ORDER BY r.id SEPARATOR ',') AS role_ids FROM users u LEFT JOIN roles_users ru ON ru.user_id = u.id LEFT JOIN roles r ON r.id = ru.role_id AND r.role_name <> 'USER' GROUP BY u.id ORDER BY u.id"
         );
     }
 
@@ -94,11 +90,6 @@ class AccountModel extends BaseModel
     {
         $user = $this->row('SELECT password FROM users WHERE id = :id', ['id' => $userId]);
         return $user !== null && password_verify($password, $user['password']);
-    }
-
-    public function setActive(int $userId): void
-    {
-        $this->query('UPDATE users SET active = 1 - active WHERE id = :id', ['id' => $userId]);
     }
 
     public function softDelete(int $userId): void

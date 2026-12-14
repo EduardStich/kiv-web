@@ -38,22 +38,20 @@ $getUser = static function (string $name, string $email, string $password) use (
 };
 
 $testUsers = [
-    ['name' => 'admin', 'email' => 'admin@example.test', 'password' => 'admin123', 'role' => 'ADMIN_ADMIN'],
-    ['name' => 'admin2', 'email' => 'admin2@example.test', 'password' => 'admin234', 'role' => 'ADMIN'],
-    ['name' => 'prodejce', 'email' => 'prodejce@example.test', 'password' => 'prodejce123', 'role' => 'USER'],
-    ['name' => 'prodejce2', 'email' => 'prodejce2@example.test', 'password' => 'prodejce234', 'role' => 'USER'],
-    ['name' => 'prodejce3', 'email' => 'prodejce3@example.test', 'password' => 'prodejce345', 'role' => 'USER'],
-    ['name' => 'prodejce4', 'email' => 'prodejce4@example.test', 'password' => 'prodejce456', 'role' => 'USER'],
-    ['name' => 'zakaznik', 'email' => 'zakaznik@example.test', 'password' => 'zakaznik123', 'role' => 'USER'],
-    ['name' => 'zakaznik2', 'email' => 'zakaznik2@example.test', 'password' => 'zakaznik234', 'role' => 'USER'],
-    ['name' => 'zakaznik3', 'email' => 'zakaznik3@example.test', 'password' => 'zakaznik345', 'role' => 'USER'],
+    ['name' => 'Admin 1', 'email' => 'admin1@example.test', 'password' => 'admin123', 'role' => 'ADMIN_ADMIN'],
+    ['name' => 'Admin 2', 'email' => 'admin2@example.test', 'password' => 'admin234', 'role' => 'ADMIN'],
+    ['name' => 'Prodejce 1', 'email' => 'prodejce1@example.test', 'password' => 'prodejce123'],
+    ['name' => 'Prodejce 2', 'email' => 'prodejce2@example.test', 'password' => 'prodejce234'],
+    ['name' => 'Zákazník 1', 'email' => 'zakaznik1@example.test', 'password' => 'zakaznik123'],
 ];
 
 $userIds = [];
 foreach ($testUsers as $testUser) {
     $userId = $getUser($testUser['name'], $testUser['email'], $testUser['password']);
     $userIds[$testUser['name']] = $userId;
-    $access->assignRole($userId, $roleIds[$testUser['role']]);
+    if (isset($testUser['role'])) {
+        $access->assignRole($userId, $roleIds[$testUser['role']]);
+    }
 }
 
 $getCompany = static function (string $name) use ($pdo): int {
@@ -82,27 +80,19 @@ $getProduct = static function (int $companyId, string $name, string $description
 
 $companies = [
     [
-        'name' => 'Ukázkový prodejce',
-        'members' => ['prodejce' => 'owner', 'prodejce2' => 'seller'],
+        'name' => 'Firma 1',
+        'members' => ['Prodejce 1' => 'seller'],
         'products' => [
-            ['name' => 'Instantní kaše', 'description' => 'Ukázkový produkt pro lokální testování.'],
-            ['name' => 'Ovesné vločky', 'description' => 'Druhá ukázková položka první firmy.'],
+            ['name' => 'Produkt 1', 'description' => 'Testovací produkt 1.'],
+            ['name' => 'Produkt 2', 'description' => 'Testovací produkt 2.'],
         ],
     ],
     [
-        'name' => 'Zelená farma',
-        'members' => ['prodejce3' => 'owner'],
+        'name' => 'Firma 2',
+        'members' => ['Prodejce 2' => 'seller'],
         'products' => [
-            ['name' => 'Bio jablka', 'description' => 'Čerstvá jablka z ukázkové farmy.'],
-            ['name' => 'Květový med', 'description' => 'Lokální med pro testování katalogu.'],
-        ],
-    ],
-    [
-        'name' => 'Městská pekárna',
-        'members' => ['prodejce4' => 'owner'],
-        'products' => [
-            ['name' => 'Kváskový chléb', 'description' => 'Ukázkový chléb z místní pekárny.'],
-            ['name' => 'Máslová houska', 'description' => 'Ukázkové pečivo pro testovací objednávky.'],
+            ['name' => 'Produkt 3', 'description' => 'Testovací produkt 3.'],
+            ['name' => 'Produkt 4', 'description' => 'Testovací produkt 4.'],
         ],
     ],
 ];
@@ -126,9 +116,8 @@ foreach ($companies as $company) {
 }
 
 $orders = [
-    ['buyer' => 'zakaznik', 'company' => 'Ukázkový prodejce', 'product' => 'Instantní kaše'],
-    ['buyer' => 'zakaznik2', 'company' => 'Zelená farma', 'product' => 'Bio jablka'],
-    ['buyer' => 'zakaznik3', 'company' => 'Městská pekárna', 'product' => 'Kváskový chléb'],
+    ['buyer' => 'Zákazník 1', 'company' => 'Firma 1', 'product' => 'Produkt 1'],
+    ['buyer' => 'Zákazník 1', 'company' => 'Firma 2', 'product' => 'Produkt 3'],
 ];
 $existingOrder = $pdo->prepare('SELECT id FROM orders WHERE user_id = :user_id AND company_id = :company_id LIMIT 1');
 $stock = $pdo->prepare('SELECT quantity FROM products WHERE id = :id');

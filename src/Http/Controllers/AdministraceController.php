@@ -26,14 +26,14 @@ class AdministraceController extends BaseController
 
     protected function items(): array
     {
-        return ['index', 'objednavky', 'prodejci', 'produkty', 'uzivatele', 'stavProdejce', 'stavProduktu', 'stavUzivatele', 'stavObjednavky', 'pridaniRole', 'odebraniRole'];
+        return ['index', 'objednavky', 'prodejci', 'produkty', 'uzivatele', 'stavProdejce', 'stavProduktu', 'stavObjednavky', 'pridaniRole', 'odebraniRole', 'pridaniProdejce', 'odebraniProdejce'];
     }
 
     public function item(string $item): void
     {
         parent::item($item);
         $adminId = $this->requireAdmin();
-        if (in_array($item, ['stavProdejce', 'stavProduktu', 'stavUzivatele', 'stavObjednavky', 'pridaniRole', 'odebraniRole'], true)) {
+        if (in_array($item, ['stavProdejce', 'stavProduktu', 'stavObjednavky', 'pridaniRole', 'odebraniRole', 'pridaniProdejce', 'odebraniProdejce'], true)) {
             $this->requirePost();
             $this->update($item, $adminId);
             return;
@@ -48,6 +48,15 @@ class AdministraceController extends BaseController
             $data['users'] = $this->accounts->allUsers();
             $data['roles'] = $this->access->allRoles();
             $data['canManageAdminRoles'] = $this->access->isSuperAdmin($adminId);
+            $data['companies'] = $this->companies->allForAdmin();
+            $data['sellerCompaniesByUser'] = [];
+            foreach ($this->companies->allSellerAssignments() as $assignment) {
+                $userId = (int) $assignment['user_id'];
+                $data['sellerCompaniesByUser'][$userId][] = [
+                    'id' => (int) $assignment['company_id'],
+                    'name' => $assignment['company_name'],
+                ];
+            }
         } elseif ($item === 'objednavky') {
             $data['orders'] = $this->orders->all();
             $data['statuses'] = OrderModel::STATUSES;
@@ -67,13 +76,6 @@ class AdministraceController extends BaseController
             $this->flash('Stav produktu byl změněn.');
             $this->redirect('/administrace/produkty');
         }
-        if ($action === 'stavUzivatele') {
-            $userId = $this->positiveId($_POST['user_id'] ?? null);
-            $this->protectSuperAdmin($userId);
-            $this->accounts->setActive($userId);
-            $this->flash('Stav uživatele byl změněn.');
-            $this->redirect('/administrace/uzivatele');
-        }
         if ($action === 'stavObjednavky') {
             $this->orders->setStatus(
                 $this->positiveId($_POST['order_id'] ?? null),
@@ -82,6 +84,26 @@ class AdministraceController extends BaseController
             $this->flash('Stav objednávky byl změněn.');
             $this->redirect('/administrace/objednavky');
         }
+        if (in_array($action, ['pridaniProdejce', 'odebraniProdejce'], true)) {
+            $userId = $this->positiveId($_POST['user_id'] ?? null);
+            $companyId = $this->positiveId($_POST['company_id'] ?? null);
+            if ($this->accounts->profile($userId) === null || $this->companies->find($companyId) === null) {
+                $this->redirect('/chyba/404');
+            }
+            if ($action === 'pridaniProdejce') {
+                $changed = $this->companies->assignSeller($companyId, $userId);
+                $this->flash($changed ? 'Uživatel byl přidán k firmě.' : 'Uživatel již patří k této firmě.');
+            } else {
+                $result = $this->companies->removeSeller($companyId, $userId);
+                $message = match ($result) {
+                    'removed' => 'Uživatel byl odebrán z firmy.',
+                    'last_seller' => 'Firmě musí zůstat alespoň jeden prodejce. Nejprve přidejte jiného prodejce.',
+                    default => 'Uživatel k této firmě nepatřil.',
+                };
+                $this->flash($message);
+            }
+            $this->redirect('/administrace/uzivatele');
+        }
 
         $userId = $this->positiveId($_POST['user_id'] ?? null);
         $roleId = $this->positiveId($_POST['role_id'] ?? null);
@@ -89,43 +111,45 @@ class AdministraceController extends BaseController
         if ($role === null || $this->accounts->profile($userId) === null) {
             $this->redirect('/chyba/404');
         }
-        $this->protectRoleChange($adminId, $userId, $role['role_name']);
+        $denial = $this->roleChangeDenial($adminId, $userId, $role['role_name']);
+        if ($denial !== null) {
+            $this->flash($denial);
+            $this->redirect('/administrace/uzivatele');
+        }
         if ($action === 'pridaniRole') {
             $changed = $this->access->assignRole($userId, $roleId);
             $this->flash($changed ? 'Role byla přidána.' : 'Uživatel již tuto roli má.');
         } else {
-            if ($role['role_name'] === 'ADMIN_ADMIN' && $this->access->roleUserCount($roleId) <= 1) {
-                $this->flash('Poslední hlavní administrátorskou roli nelze odebrat.');
-                $this->redirect('/administrace/uzivatele');
-            }
             $changed = $this->access->removeRole($userId, $roleId);
             $this->flash($changed ? 'Role byla odebrána.' : 'Uživatel tuto roli nemá.');
         }
         $this->redirect('/administrace/uzivatele');
     }
 
-    private function protectRoleChange(int $adminId, int $userId, string $roleName): void
+    private function roleChangeDenial(int $adminId, int $userId, string $roleName): ?string
     {
-        if (in_array($roleName, ['ADMIN', 'ADMIN_ADMIN'], true) && !$this->access->isSuperAdmin($adminId)) {
-            $this->redirect('/chyba/403');
+        $isSuperAdmin = $this->access->isSuperAdmin($adminId);
+        if ($roleName === 'USER') {
+            return 'Základní uživatelská oprávnění nelze spravovat jako systémovou roli.';
+        }
+        if ($roleName === 'ADMIN_ADMIN') {
+            return 'Roli superadministrátora nelze spravovat.';
+        }
+        if ($roleName === 'ADMIN' && !$isSuperAdmin) {
+            return 'Administrátorské role může spravovat pouze superadministrátor.';
+        }
+        if ($roleName === 'DELETED' && !$isSuperAdmin) {
+            return 'Roli DELETED může přidat nebo odebrat pouze superadministrátor.';
         }
         if (in_array($roleName, ['BLOCKED', 'DELETED'], true) && $this->access->isSuperAdmin($userId)) {
-            $this->redirect('/chyba/403');
+            return 'Role superadministrátora nelze tímto způsobem měnit.';
         }
-        if (in_array($roleName, ['BLOCKED', 'DELETED'], true) && $this->access->isAdmin($userId) && !$this->access->isSuperAdmin($adminId)) {
-            $this->redirect('/chyba/403');
+        if (in_array($roleName, ['BLOCKED', 'DELETED'], true) && $this->access->isAdmin($userId) && !$isSuperAdmin) {
+            return 'Role administrátora může měnit pouze superadministrátor.';
         }
-        if ($roleName === 'ADMIN_ADMIN' && !$this->access->isSuperAdmin($adminId)) {
-            $this->redirect('/chyba/403');
-        }
+        return null;
     }
 
-    private function protectSuperAdmin(int $userId): void
-    {
-        if ($this->access->isSuperAdmin($userId)) {
-            $this->redirect('/chyba/403');
-        }
-    }
 
     private function positiveId(mixed $value): int
     {

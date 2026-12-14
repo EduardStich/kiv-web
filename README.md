@@ -31,15 +31,9 @@ Příkazy spouštějte z kořenového adresáře projektu.
 
 Skript lze spustit opakovaně: existující účty, firmy, produkty a objednávky neduplikuje. U již existujících účtů nemění hesla. Databázové schéma se vytvoří při prvním spuštění databáze; pro jeho nové vytvoření nejprve odstraňte Docker prostředky podle následující části.
 
-## Aktualizace existující databáze
+## Databáze a obrázky produktů
 
-Pokud už máte databázový svazek vytvořený před přidáním obrázků produktů, spusťte po aktualizaci aplikace jednorázovou migraci:
-
-```powershell
-docker compose exec web php scripts/migrate_product_images.php
-```
-
-Nově vytvořené databáze sloupec pro cestu k obrázku obsahují automaticky.
+Nově vytvořené databáze automaticky obsahují sloupec pro cestu k obrázku produktu a používají pouze roli `seller`. Nově registrovaní uživatelé dostávají základní oprávnění automaticky; v tabulce rolí se ukládají pouze zvláštní role. Změny schématu existujících databází nejsou aplikovány automaticky a je nutné je provést ručně.
 
 Prodejce může k produktu nahrát pouze soubor `.jpg` s obsahem JPEG o přesném rozměru `500 × 500` pixelů a velikosti nejvýše `2 MB`; obrázek se může přidat při vytvoření produktu nebo později v jeho správě.
 

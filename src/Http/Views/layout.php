@@ -7,19 +7,17 @@
     <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="/css/site.css">
 </head>
-<body class="bg-light">
-    <header class="site-header bg-white border-bottom">
-        <div class="container py-3">
-            <p class="site-brand mb-2"><a class="navbar-brand" href="/vstup/index">OBJ – Instantní kaše</a></p>
+<body>
+    <header class="bg-white border-bottom">
+        <div class="container site-header-inner py-3 d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <a class="navbar-brand fw-semibold m-0" href="/vstup/index">OBJ – Instantní kaše</a>
             <?php require __DIR__ . '/navbar.php'; ?>
         </div>
     </header>
-    <main class="container site-main py-4">
+    <main class="container py-4">
+        <?php require __DIR__ . '/popup.php'; ?>
         <?php require $content; ?>
     </main>
-    <div class="container">
-        <?php require __DIR__ . '/popup.php'; ?>
-    </div>
     <script src="/assets/js/app.js" defer></script>
 </body>
 </html>

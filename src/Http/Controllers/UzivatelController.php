@@ -4,21 +4,24 @@ namespace Http\Controllers;
 
 use Http\BaseController;
 use Models\AccountModel;
+use Models\CompanyModel;
 use PDOException;
 
 class UzivatelController extends BaseController
 {
     private AccountModel $accounts;
+    private CompanyModel $companies;
 
     public function __construct()
     {
         parent::__construct('uzivatel');
         $this->accounts = new AccountModel($this->database);
+        $this->companies = new CompanyModel($this->database);
     }
 
     protected function items(): array
     {
-        return ['index', 'registraceUzivatele', 'prihlaseniUzivatele', 'odhlaseniUzivatele', 'jmenoUzivatele', 'hesloUzivatele', 'emailUzivatele', 'telefonUzivatele', 'smazatUzivatele'];
+        return ['registraceUzivatele', 'prihlaseniUzivatele', 'odhlaseniUzivatele', 'jmenoUzivatele', 'hesloUzivatele', 'emailUzivatele', 'telefonUzivatele', 'smazatUzivatele'];
     }
 
     public function item(string $item): void
@@ -31,21 +34,15 @@ class UzivatelController extends BaseController
             $this->login();
         }
         if ($item === 'odhlaseniUzivatele') {
-            $this->requirePost();
+            if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'POST'], true)) {
+                $this->redirect('/chyba/400');
+            }
             $_SESSION['user'] = null;
             session_regenerate_id(true);
             $this->redirect('/vstup/index');
         }
         if (in_array($item, ['jmenoUzivatele', 'hesloUzivatele', 'emailUzivatele', 'telefonUzivatele', 'smazatUzivatele'], true)) {
             $this->updateProfile($item);
-        }
-        if ($item === 'index') {
-            $this->render('uzivatel/index', [
-                'item' => $item,
-                'users' => $this->accounts->publicUsers(),
-                'admins' => $this->accounts->admins(),
-            ]);
-            return;
         }
         if (!ctype_digit($item)) {
             $this->redirect('/chyba/404');
@@ -61,6 +58,8 @@ class UzivatelController extends BaseController
         $this->render('uzivatel/detail', [
             'item' => 'detail',
             'profile' => $profile,
+            'profileRoles' => $this->access->userRoles($userId),
+            'profileCompanies' => $this->companies->managedBy($userId),
             'canEdit' => $isOwner,
             'showPrivate' => $isOwner || $isAdmin,
         ]);
@@ -118,7 +117,8 @@ class UzivatelController extends BaseController
         $userId = $this->requireLogin();
         if ($action === 'smazatUzivatele') {
             if ($this->access->isSuperAdmin($userId)) {
-                $this->redirect('/chyba/403');
+                $this->flash('Účet superadministrátora nelze zrušit.');
+                $this->redirect('/uzivatel/' . $userId);
             }
             if (!$this->accounts->passwordMatches($userId, (string) ($_POST['password'] ?? ''))) {
                 $this->flash('Heslo není správné.');

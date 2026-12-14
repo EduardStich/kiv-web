@@ -6,22 +6,17 @@ Testovací záznamy se vytvoří příkazem `docker compose exec web php scripts
 
 | Typ účtu | Uživatelské jméno | Heslo | Firma / účel |
 | --- | --- | --- | --- |
-| Superadmin (`ADMIN_ADMIN`) | `admin` | `admin123` | Správa aplikace a administrátorských rolí |
-| Administrátor (`ADMIN`) | `admin2` | `admin234` | Správa přehledů, záznamů a běžných rolí |
-| Prodejce / vlastník | `prodejce` | `prodejce123` | Ukázkový prodejce |
-| Prodejce | `prodejce2` | `prodejce234` | Ukázkový prodejce |
-| Prodejce / vlastník | `prodejce3` | `prodejce345` | Zelená farma |
-| Prodejce / vlastník | `prodejce4` | `prodejce456` | Městská pekárna |
-| Zákazník | `zakaznik` | `zakaznik123` | Ukázková objednávka u Ukázkového prodejce |
-| Zákazník | `zakaznik2` | `zakaznik234` | Ukázková objednávka u Zelené farmy |
-| Zákazník | `zakaznik3` | `zakaznik345` | Ukázková objednávka u Městské pekárny |
+| Superadmin (`ADMIN_ADMIN`) | `Admin 1` | `admin123` | Správa aplikace a administrátorských rolí |
+| Administrátor (`ADMIN`) | `Admin 2` | `admin234` | Správa přehledů, záznamů a běžných rolí |
+| Prodejce | `Prodejce 1` | `prodejce123` | Firma 1 |
+| Prodejce | `Prodejce 2` | `prodejce234` | Firma 2 |
+| Zákazník | `Zákazník 1` | `zakaznik123` | Testovací objednávky u obou firem |
 
 ## Firmy a produkty
 
 | Firma | Prodejci | Ukázkové produkty |
 | --- | --- | --- |
-| Ukázkový prodejce | `prodejce` (vlastník), `prodejce2` | Instantní kaše, Ovesné vločky |
-| Zelená farma | `prodejce3` (vlastník) | Bio jablka, Květový med |
-| Městská pekárna | `prodejce4` (vlastník) | Kváskový chléb, Máslová houska |
+| Firma 1 | `Prodejce 1` | Produkt 1, Produkt 2 |
+| Firma 2 | `Prodejce 2` | Produkt 3, Produkt 4 |
 
-Seed vytvoří také jednu ukázkovou objednávku pro každého zákazníka, vždy u jediné firmy. Účty, firmy, produkty, vazby a objednávky se při opakovaném spuštění neduplikují. Heslo existujícího účtu se nemění; změny testovacích účtů lze proto přihlášením či změnou hesla ovlivnit.
+Seed vytvoří také dvě testovací objednávky zákazníka `Zákazník 1`, jednu u každé firmy. Účty, firmy, produkty, vazby a objednávky se při opakovaném spuštění neduplikují. Heslo existujícího účtu se nemění. Skript nemaže dřívější testovací záznamy ani jiná data v existující databázi; pro čistý soubor použijte novou databázi.

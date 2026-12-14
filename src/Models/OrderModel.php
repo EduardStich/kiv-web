@@ -14,14 +14,14 @@ class OrderModel extends BaseModel
     public function all(): array
     {
         return $this->rows(
-            'SELECT o.id, o.user_id, o.company_id, o.status, o.created_at, u.user_name, c.company_name FROM orders o JOIN users u ON u.id = o.user_id JOIN companies c ON c.id = o.company_id ORDER BY o.created_at DESC, o.id DESC'
+            "SELECT o.id, o.user_id, o.company_id, o.status, o.created_at, u.user_name, u.email AS customer_email, c.company_name, (SELECT GROUP_CONCAT(DISTINCT seller_user.email ORDER BY seller_user.email SEPARATOR ', ') FROM company_users seller_link JOIN users seller_user ON seller_user.id = seller_link.user_id WHERE seller_link.company_id = o.company_id) AS seller_emails FROM orders o JOIN users u ON u.id = o.user_id JOIN companies c ON c.id = o.company_id ORDER BY o.created_at DESC, o.id DESC"
         );
     }
 
     public function visibleTo(int $userId): array
     {
         return $this->rows(
-            'SELECT DISTINCT o.id, o.user_id, o.company_id, o.status, o.created_at, u.user_name, c.company_name FROM orders o JOIN users u ON u.id = o.user_id JOIN companies c ON c.id = o.company_id WHERE o.user_id = :buyer_id OR EXISTS (SELECT 1 FROM company_users cu WHERE cu.company_id = o.company_id AND cu.user_id = :seller_id) ORDER BY o.created_at DESC, o.id DESC',
+            "SELECT DISTINCT o.id, o.user_id, o.company_id, o.status, o.created_at, u.user_name, u.email AS customer_email, c.company_name, (SELECT GROUP_CONCAT(DISTINCT seller_user.email ORDER BY seller_user.email SEPARATOR ', ') FROM company_users seller_link JOIN users seller_user ON seller_user.id = seller_link.user_id WHERE seller_link.company_id = o.company_id) AS seller_emails FROM orders o JOIN users u ON u.id = o.user_id JOIN companies c ON c.id = o.company_id WHERE o.user_id = :buyer_id OR EXISTS (SELECT 1 FROM company_users cu WHERE cu.company_id = o.company_id AND cu.user_id = :seller_id) ORDER BY o.created_at DESC, o.id DESC",
             ['buyer_id' => $userId, 'seller_id' => $userId]
         );
     }
@@ -29,7 +29,7 @@ class OrderModel extends BaseModel
     public function find(int $orderId): ?array
     {
         $order = $this->row(
-            'SELECT o.id, o.user_id, o.company_id, o.status, o.created_at, u.user_name, c.company_name FROM orders o JOIN users u ON u.id = o.user_id JOIN companies c ON c.id = o.company_id WHERE o.id = :id',
+            "SELECT o.id, o.user_id, o.company_id, o.status, o.created_at, u.user_name, u.email AS customer_email, c.company_name, (SELECT GROUP_CONCAT(DISTINCT seller_user.email ORDER BY seller_user.email SEPARATOR ', ') FROM company_users seller_link JOIN users seller_user ON seller_user.id = seller_link.user_id WHERE seller_link.company_id = o.company_id) AS seller_emails FROM orders o JOIN users u ON u.id = o.user_id JOIN companies c ON c.id = o.company_id WHERE o.id = :id",
             ['id' => $orderId]
         );
         if ($order !== null) {

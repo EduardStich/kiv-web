@@ -34,7 +34,7 @@ CREATE TABLE roles_users (
 CREATE TABLE company_users (
     company_id INT UNSIGNED NOT NULL,
     user_id INT UNSIGNED NOT NULL,
-    role ENUM('owner', 'seller') NOT NULL DEFAULT 'seller',
+    role ENUM('seller') NOT NULL DEFAULT 'seller',
     PRIMARY KEY (company_id, user_id),
     CONSTRAINT fk_company_users_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
     CONSTRAINT fk_company_users_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

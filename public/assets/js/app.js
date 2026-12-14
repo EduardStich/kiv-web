@@ -1,3 +1,25 @@
+const navigationToggle = document.querySelector('#site-navigation-toggle');
+const navigationMenu = document.querySelector('#site-navigation-menu');
+
+if (navigationToggle && navigationMenu) {
+    const closeNavigation = () => {
+        navigationToggle.setAttribute('aria-expanded', 'false');
+        navigationMenu.classList.remove('show');
+    };
+
+    navigationToggle.addEventListener('click', () => {
+        const isExpanded = navigationToggle.getAttribute('aria-expanded') === 'true';
+        navigationToggle.setAttribute('aria-expanded', String(!isExpanded));
+        navigationMenu.classList.toggle('show', !isExpanded);
+    });
+
+    window.matchMedia('(min-width: 768px)').addEventListener('change', event => {
+        if (event.matches) {
+            closeNavigation();
+        }
+    });
+}
+
 const productSearch = document.querySelector('#product-search');
 
 if (productSearch) {

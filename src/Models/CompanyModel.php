@@ -21,14 +21,21 @@ class CompanyModel extends BaseModel
     public function allForAdmin(): array
     {
         return $this->rows(
-            "SELECT c.id, c.company_name, c.active, GROUP_CONCAT(u.user_name ORDER BY u.user_name SEPARATOR ', ') AS owners FROM companies c LEFT JOIN company_users cu ON cu.company_id = c.id AND cu.role = 'owner' LEFT JOIN users u ON u.id = cu.user_id GROUP BY c.id ORDER BY c.company_name"
+            "SELECT c.id, c.company_name, c.active, GROUP_CONCAT(DISTINCT u.user_name ORDER BY u.user_name SEPARATOR ', ') AS sellers FROM companies c LEFT JOIN company_users cu ON cu.company_id = c.id LEFT JOIN users u ON u.id = cu.user_id GROUP BY c.id ORDER BY c.company_name"
+        );
+    }
+
+    public function allSellerAssignments(): array
+    {
+        return $this->rows(
+            'SELECT cu.company_id, cu.user_id, c.company_name FROM company_users cu JOIN companies c ON c.id = cu.company_id ORDER BY c.company_name'
         );
     }
 
     public function managedBy(int $userId): array
     {
         return $this->rows(
-            'SELECT c.id, c.company_name, c.active, cu.role FROM companies c JOIN company_users cu ON cu.company_id = c.id WHERE cu.user_id = :user_id ORDER BY c.company_name',
+            'SELECT c.id, c.company_name, c.active FROM companies c JOIN company_users cu ON cu.company_id = c.id WHERE cu.user_id = :user_id ORDER BY c.company_name',
             ['user_id' => $userId]
         );
     }
@@ -46,12 +53,47 @@ class CompanyModel extends BaseModel
         ) !== null;
     }
 
-    public function isOwner(int $companyId, int $userId): bool
+    public function assignSeller(int $companyId, int $userId): bool
     {
-        return $this->row(
-            "SELECT 1 FROM company_users WHERE company_id = :company_id AND user_id = :user_id AND role = 'owner' LIMIT 1",
+        return $this->query(
+            "INSERT IGNORE INTO company_users (company_id, user_id, role) VALUES (:company_id, :user_id, 'seller')",
             ['company_id' => $companyId, 'user_id' => $userId]
-        ) !== null;
+        )->rowCount() > 0;
+    }
+
+    public function removeSeller(int $companyId, int $userId): string
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $company = $this->row('SELECT id FROM companies WHERE id = :company_id FOR UPDATE', ['company_id' => $companyId]);
+            if ($company === null) {
+                $this->pdo->commit();
+                return 'not_assigned';
+            }
+
+            $assignment = $this->row(
+                'SELECT COUNT(*) AS seller_count, COUNT(CASE WHEN user_id = :user_id THEN 1 END) AS assigned FROM company_users WHERE company_id = :company_id',
+                ['user_id' => $userId, 'company_id' => $companyId]
+            );
+            if ((int) $assignment['assigned'] === 0) {
+                $this->pdo->commit();
+                return 'not_assigned';
+            }
+            if ((int) $assignment['seller_count'] <= 1) {
+                $this->pdo->commit();
+                return 'last_seller';
+            }
+
+            $this->query(
+                'DELETE FROM company_users WHERE company_id = :company_id AND user_id = :user_id',
+                ['company_id' => $companyId, 'user_id' => $userId]
+            );
+            $this->pdo->commit();
+            return 'removed';
+        } catch (\Throwable $error) {
+            $this->pdo->rollBack();
+            throw $error;
+        }
     }
 
     public function createForUser(int $userId, string $name): int
@@ -61,7 +103,7 @@ class CompanyModel extends BaseModel
             $this->query('INSERT INTO companies (company_name) VALUES (:name)', ['name' => $name]);
             $companyId = (int) $this->pdo->lastInsertId();
             $this->query(
-                "INSERT INTO company_users (company_id, user_id, role) VALUES (:company_id, :user_id, 'owner')",
+                "INSERT INTO company_users (company_id, user_id, role) VALUES (:company_id, :user_id, 'seller')",
                 ['company_id' => $companyId, 'user_id' => $userId]
             );
             $this->pdo->commit();

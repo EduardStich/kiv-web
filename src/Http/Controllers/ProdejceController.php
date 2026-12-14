@@ -52,7 +52,7 @@ class ProdejceController extends BaseController
             'company' => $company,
             'products' => $this->catalog->forCompany($companyId, $isManager || $isAdmin),
             'canManage' => $isManager,
-            'canRename' => $userId !== null && $this->companies->isOwner($companyId, $userId),
+            'canRename' => $isManager,
         ]);
     }
 
@@ -67,7 +67,7 @@ class ProdejceController extends BaseController
                 $this->redirect('/prodejce/index');
             }
             $companyId = $this->companies->createForUser($userId, $name);
-            $this->flash('Prodejce byl založen a čeká na schválení administrátorem.');
+            $this->flash('Prodejce byl založen jako neaktivní a čeká na aktivaci administrátorem.');
             $this->redirect('/prodejce/' . $companyId);
         }
 
@@ -76,9 +76,6 @@ class ProdejceController extends BaseController
             $this->redirect('/chyba/403');
         }
         if ($action === 'jmenoProdejce') {
-            if (!$this->companies->isOwner($companyId, $userId)) {
-                $this->redirect('/chyba/403');
-            }
             $name = trim((string) ($_POST['company_name'] ?? ''));
             if ($name === '' || mb_strlen($name) > 100) {
                 $this->redirect('/chyba/400');

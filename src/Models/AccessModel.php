@@ -12,7 +12,6 @@ class AccessModel extends BaseModel
             ['ADMIN_ADMIN', 'AA'],
             ['BLOCKED', 'B'],
             ['DELETED', 'D'],
-            ['USER', 'U'],
         ];
         foreach ($roles as [$name, $definition]) {
             $this->query(
@@ -49,20 +48,20 @@ class AccessModel extends BaseModel
     public function isPublic(int $userId): bool
     {
         return $this->row(
-            "SELECT u.id FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE u.id = :user_id AND u.active = 1 AND r.role_name IN ('USER', 'ADMIN', 'ADMIN_ADMIN') AND NOT EXISTS (SELECT 1 FROM roles_users blocked_ru JOIN roles blocked_role ON blocked_role.id = blocked_ru.role_id WHERE blocked_ru.user_id = u.id AND blocked_role.role_name IN ('BLOCKED', 'DELETED')) LIMIT 1",
+            "SELECT u.id FROM users u WHERE u.id = :user_id AND u.active = 1 AND NOT EXISTS (SELECT 1 FROM roles_users blocked_ru JOIN roles blocked_role ON blocked_role.id = blocked_ru.role_id WHERE blocked_ru.user_id = u.id AND blocked_role.role_name IN ('BLOCKED', 'DELETED')) LIMIT 1",
             ['user_id' => $userId]
         ) !== null;
     }
 
     public function allRoles(): array
     {
-        return $this->rows('SELECT id, role_name, role_definition FROM roles ORDER BY role_name');
+        return $this->rows("SELECT id, role_name, role_definition FROM roles WHERE role_name <> 'USER' ORDER BY role_name");
     }
 
     public function userRoles(int $userId): array
     {
         return $this->rows(
-            'SELECT r.id, r.role_name, r.role_definition FROM roles r JOIN roles_users ru ON ru.role_id = r.id WHERE ru.user_id = :user_id ORDER BY r.role_name',
+            "SELECT r.id, r.role_name, r.role_definition FROM roles r JOIN roles_users ru ON ru.role_id = r.id WHERE ru.user_id = :user_id AND r.role_name <> 'USER' ORDER BY r.role_name",
             ['user_id' => $userId]
         );
     }

@@ -95,7 +95,6 @@ abstract class BaseController
             '/vstup/index' => 'Úvod',
             '/produkt/index' => 'Produkty',
             '/prodejce/index' => 'Prodejci',
-            '/uzivatel/index' => 'Uživatelé',
         ];
         $userId = $this->userId();
         if ($userId === null) {
