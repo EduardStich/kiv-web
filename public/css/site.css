@@ -1,0 +1,117 @@
+body {
+    min-height: 100vh;
+    color: #212529;
+}
+
+.site-header {
+    position: relative;
+}
+
+.site-brand {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.site-brand a {
+    color: #212529;
+    text-decoration: none;
+}
+
+.site-main {
+    min-width: 0;
+}
+
+.site-main h1 {
+    margin-bottom: 1rem;
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.site-main section {
+    margin-bottom: 1.5rem;
+}
+
+.table-responsive {
+    margin-bottom: 1.5rem;
+}
+
+.table td form {
+    margin-bottom: .5rem;
+}
+
+.site-main form {
+    margin-bottom: 1rem;
+}
+
+.site-main label {
+    display: block;
+    margin-bottom: .35rem;
+    font-weight: 500;
+}
+
+.site-main input:not([type="hidden"]),
+.site-main select,
+.site-main textarea {
+    display: block;
+    width: 100%;
+    max-width: 32rem;
+    margin-bottom: .75rem;
+    padding: .375rem .75rem;
+    color: #212529;
+    background-color: #fff;
+    border: 1px solid #ced4da;
+    border-radius: .375rem;
+}
+
+.site-main input[type="file"] {
+    padding: .25rem;
+}
+
+.site-main input[type="number"] {
+    max-width: 10rem;
+}
+
+.site-main .table input:not([type="hidden"]),
+.site-main .table select {
+    max-width: 12rem;
+}
+
+.site-main button {
+    min-height: 2.35rem;
+    padding: .375rem .75rem;
+    color: #fff;
+    background-color: #0d6efd;
+    border: 1px solid #0d6efd;
+    border-radius: .375rem;
+}
+
+.site-main button:hover {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+.site-main img {
+    max-width: 100%;
+    height: auto;
+    object-fit: cover;
+}
+
+.site-main dl {
+    display: grid;
+    grid-template-columns: minmax(7rem, 10rem) 1fr;
+    gap: .5rem 1rem;
+}
+
+.site-main dd {
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .site-main dl {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .site-main dt {
+        margin-top: .5rem;
+    }
+}
