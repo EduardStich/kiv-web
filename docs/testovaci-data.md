@@ -1,22 +1,18 @@
 # Testovací data
 
-Testovací záznamy se vytvoří příkazem `docker compose exec web php scripts/create_test_data.php`. Skript je určen pro lokální vývoj a hesla jsou pouze ukázková.
+Vytvoření pro lokální vývoj: `docker compose exec web php scripts/create_test_data.php`.
 
-## Účty
+| Účet | Heslo |
+| --- | --- |
+| Admin 1 (`ADMIN_ADMIN`) | `admin123` |
+| Admin 2 (`ADMIN`) | `admin234` |
+| Zákazník 1 | `zakaznik123` |
+| Prodejce 1 | `prodejce123` |
+| Prodejce 2 | `prodejce234` |
 
-| Typ účtu | Uživatelské jméno | Heslo | Firma / účel |
-| --- | --- | --- | --- |
-| Superadmin (`ADMIN_ADMIN`) | `Admin 1` | `admin123` | Správa aplikace a administrátorských rolí |
-| Administrátor (`ADMIN`) | `Admin 2` | `admin234` | Správa přehledů, záznamů a běžných rolí |
-| Prodejce | `Prodejce 1` | `prodejce123` | Firma 1 |
-| Prodejce | `Prodejce 2` | `prodejce234` | Firma 2 |
-| Zákazník | `Zákazník 1` | `zakaznik123` | Testovací objednávky u obou firem |
-
-## Firmy a produkty
-
-| Firma | Prodejci | Ukázkové produkty |
+| Firma | Prodejce | Produkty |
 | --- | --- | --- |
 | Firma 1 | `Prodejce 1` | Produkt 1, Produkt 2 |
 | Firma 2 | `Prodejce 2` | Produkt 3, Produkt 4 |
 
-Seed vytvoří také dvě testovací objednávky zákazníka `Zákazník 1`, jednu u každé firmy. Účty, firmy, produkty, vazby a objednávky se při opakovaném spuštění neduplikují. Heslo existujícího účtu se nemění. Skript nemaže dřívější testovací záznamy ani jiná data v existující databázi; pro čistý soubor použijte novou databázi.
+`Zákazník 1` má objednávku u každé firmy. Opakované spuštění záznamy neduplikuje ani nemaže; hesla existujících účtů nemění. Pro čistá data použijte novou databázi.

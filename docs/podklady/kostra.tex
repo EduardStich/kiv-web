@@ -1,0 +1,128 @@
+\documentclass[a4paper, 11pt]{article}
+
+% kódování
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[czech]{babel}
+
+% font
+\usepackage[condensed]{roboto}
+\renewcommand{\familydefault}{\sfdefault}
+
+% uspořádání textu
+\usepackage[expansion=all]{microtype}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{hyperref}
+
+% odsazení
+\usepackage[margin=2.5cm]{geometry}
+
+% grafika
+\usepackage{graphicx}
+\graphicspath{{img/}}
+
+% ostatní
+\author{Eduard Štich}
+\date{\today}
+
+\begin{document}
+
+% --- titulní strana ---
+\thispagestyle{empty}
+
+\includegraphics[width=2in]{image1.png}
+\vfill
+
+\begin{center}
+\section*{\LARGE{Objednávkový systém}}
+\subsection*{KIV/WEB -- webová aplikace pro objednávání produktů}
+\end{center}
+\vfill
+
+\begin{tabular}{@{}ll@{}}
+student: & Eduard Štich \\
+osobní číslo: & A25B0287P \\
+email: & stiche@students.zcu.cz \\
+datum: & \today
+\end{tabular}
+\newpage
+
+\section{Zadání a účel aplikace}
+Úkolem je vytvořit webovou aplikaci pro nabídku produktů a jejich objednávání od různých dodavatelů. Návštěvník si může prohlížet dostupné produkty a zaregistrovat účet. Přihlášený zákazník vytváří objednávky a zobrazuje jejich historii. Uživatel může založit dodavatelskou firmu, která se před zveřejněním aktivuje administrátorem. Prodejce spravuje produkty, skladové množství a objednávky své firmy. Administrátor spravuje uživatele, firmy, produkty a objednávky.
+
+Veřejná adresa pro lokální předvedení: \url{http://localhost:8080}.
+
+\section{Funkce a uživatelské role}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|X|}
+\hline
+\textbf{Role} & \textbf{Hlavní oprávnění} \\
+\hline
+Návštěvník & Prohlíží aktivní produkty a firmy, registruje se a přihlašuje. \\
+\hline
+Zákazník & Spravuje svůj profil, objednává produkty a zobrazuje vlastní objednávky. \\
+\hline
+Prodejce & Spravuje produkty, zásoby a objednávky firem, jejichž je členem. Nová firma čeká na aktivaci administrátorem. \\
+\hline
+Administrátor & Spravuje uživatele, firmy, produkty a objednávky, a nemůže měnit privilegované administrátorské role. \\
+\hline
+Superadministrátor & Spravuje administrátory a má oprávnění běžného administrátora. \\
+\hline
+\end{tabularx}
+\vspace{0.25cm}
+
+Registrací vzniká běžný uživatelský účet, a dodavatelskou firmu uživatel následně zakládá samostatně a její aktivaci provádí administrátor. Objednávka se vytváří výběrem množství v katalogu, bez samostatné stránky košíku. Náleží jednomu zákazníkovi a jedné firmě, může obsahovat více produktů této firmy a při vytvoření se ověří dostupnost zboží i upraví sklad. Stav objednávky může být nová, zpracovává se, připravená nebo dokončená. Produktové obrázky se nahrávají ve formátu JPG, přesně 500 × 500 pixelů a do velikosti 2 MB.
+
+\section{Použité technologie}
+Serverovou část tvoří PHP 8.2 a databáze MariaDB 10.5. PHP zajišťuje směrování, zpracování požadavků, přístupová oprávnění a práci s daty, a databázové dotazy se provádějí přes PDO. Uživatelské rozhraní je vykreslováno jako HTML5 z PHP šablon, vzhled využívá lokálně uložený Bootstrap a vlastní CSS v \path{public/css/site.css}. JavaScript v \path{public/assets/js/app.js} doplňuje klientské interakce. Nginx a PHP-FPM běží v Dockeru, a Docker Compose spouští aplikaci i databázi.
+
+\newpage
+\section{Architektura a struktura projektu}
+Aplikace používá MVC a objektový návrh. Vstupním bodem je \path{public/index.php}, který zavede autoload tříd a spustí \path{src/router.php}. Router podle cesty URL vybere controller (např. \path{/produkt/index} nebo \path{/objednavka/index}), a controller ověří požadavek a oprávnění, zavolá model a předá data pohledu. Pohledy se vykreslují uvnitř společného \path{layout.php}.
+
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \path{src/Http/Controllers/} -- controllery pro vstup, uživatele, katalog, prodejce, objednávky a administraci, a společné chování zajišťuje \path{BaseController.php}.
+  \item \path{src/Models/} -- modely účtů, oprávnění, katalogu, firem a objednávek, a \path{Database.php} vytváří PDO připojení.
+  \item \path{src/Http/Views/} -- PHP šablony, a \path{layout.php} a \path{navbar.php} sdílejí rozvržení a navigaci.
+  \item \path{public/} -- vstupní soubor, CSS, JavaScript, Bootstrap a adresář pro nahrané obrázky.
+  \item \path{docker/} a \path{docker-compose.yaml} -- konfigurace Nginx, databáze a služeb.
+  \item \path{scripts/create_test_data.php} -- příprava ukázkových účtů, firem, produktů a objednávek.
+  \item \path{docs/} -- dokumentace, údaje o testovacích účtech a zdrojový soubor této dokumentace v \path{podklady/}.
+\end{itemize}
+
+\section{Databázový model}
+Schéma v \path{docker/mysql/init.sql} vytváří tabulky \path{users}, \path{roles}, \path{roles_users}, \path{companies}, \path{company_users}, \path{products}, \path{orders} a \path{order_items}. Vazební tabulky modelují vztah uživatelů k rolím a firmám. Produkty patří firmám, a objednávka odkazuje na zákazníka a firmu a její položky obsahují objednaný produkt a množství. Cizí klíče a transakce chrání konzistenci při vytváření objednávky. Seedovací skript doplní několik účtů, dvě firmy, čtyři produkty a ukázkové objednávky.
+
+\section{Bezpečnost a responzivita}
+Hesla se ukládají pomocí \path{password_hash()} a ověřují funkcí \path{password_verify()}. Modely používají PDO a připravené parametrizované dotazy. Funkce \path{e()} v \path{src/helpers.php} escapuje dynamický výstup pro HTML. Akce měnící data vyžadují přihlášení či příslušnou roli a jsou zpracovávány metodou POST. Upload kontroluje nahraný soubor, MIME typ, skutečný formát, rozměry a velikost, a soubor získává náhodný název. Bootstrap, meta viewport a vlastní CSS umožňují rozložení pro počítač i mobilní zařízení.
+
+\section{Instalace a spuštění}
+Požadavky: Docker a Docker Compose, volné porty 8080 a 3306. Z kořenového adresáře projektu spusťte:
+\begin{verbatim}
+docker compose up --build -d
+docker compose exec db mariadb-admin ping -h 127.0.0.1 -u root -proot --wait=30
+docker compose exec web php scripts/create_test_data.php
+\end{verbatim}
+Při prvním spuštění prázdné databáze se automaticky provede \path{docker/mysql/init.sql}. Aplikace je dostupná na \url{http://localhost:8080}. Testovací data lze připravit znovu stejným seedovacím příkazem, a skript neduplikuje existující záznamy a nemění hesla existujících účtů.
+
+\section{Testovací účty}
+Následující účty a hesla jsou určeny pouze pro lokální předvedení. Uživatelská jména jsou přesně včetně mezer.
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Uživatelské jméno} & \textbf{Role} & \textbf{Heslo} \\
+\hline
+Admin 1 & Superadministrátor & admin123 \\
+Admin 2 & Administrátor & admin234 \\
+Prodejce 1 & Prodejce firmy 1 & prodejce123 \\
+Prodejce 2 & Prodejce firmy 2 & prodejce234 \\
+Zákazník 1 & Zákazník & zakaznik123 \\
+\hline
+\end{tabular}
+\end{center}
+Podrobnosti rolí jsou uvedeny v souboru \path{docs/opravneni.md}. Seznam testovacích dat je také v souboru \path{docs/testovaci-data.md}.
+
+Databázové přihlašovací údaje pro lokální Docker jsou nastaveny v \path{docker-compose.yaml}.
+
+\end{document}
