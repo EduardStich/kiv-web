@@ -5,6 +5,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
+/** Načte třídy aplikace pro spuštění seedovacího skriptu. */
 spl_autoload_register(static function (string $class): void {
     $file = dirname(__DIR__) . '/src/' . str_replace('\\', '/', $class) . '.php';
     if (is_file($file)) {
@@ -21,6 +22,7 @@ foreach ($access->allRoles() as $role) {
     $roleIds[$role['role_name']] = (int) $role['id'];
 }
 
+/** Najde testovací účet nebo jej vytvoří a vrátí jeho ID. */
 $getUser = static function (string $name, string $email, string $password) use ($pdo): int {
     $find = $pdo->prepare('SELECT id FROM users WHERE user_name = :name');
     $find->execute(['name' => $name]);
@@ -28,7 +30,7 @@ $getUser = static function (string $name, string $email, string $password) use (
     if ($id !== false) {
         return (int) $id;
     }
-    $insert = $pdo->prepare('INSERT INTO users (user_name, password, email, active) VALUES (:name, :password, :email, 1)');
+    $insert = $pdo->prepare('INSERT INTO users (user_name, password, email) VALUES (:name, :password, :email)');
     $insert->execute([
         'name' => $name,
         'password' => password_hash($password, PASSWORD_DEFAULT),
@@ -54,6 +56,7 @@ foreach ($testUsers as $testUser) {
     }
 }
 
+/** Najde testovací firmu nebo ji vytvoří a vrátí její ID. */
 $getCompany = static function (string $name) use ($pdo): int {
     $find = $pdo->prepare('SELECT id FROM companies WHERE company_name = :name');
     $find->execute(['name' => $name]);
@@ -66,6 +69,7 @@ $getCompany = static function (string $name) use ($pdo): int {
     return (int) $pdo->lastInsertId();
 };
 
+/** Najde produkt firmy nebo jej vytvoří a vrátí jeho ID. */
 $getProduct = static function (int $companyId, string $name, string $description) use ($pdo): int {
     $find = $pdo->prepare('SELECT id FROM products WHERE company_id = :company_id AND product_name = :name');
     $find->execute(['company_id' => $companyId, 'name' => $name]);
@@ -81,7 +85,7 @@ $getProduct = static function (int $companyId, string $name, string $description
 $companies = [
     [
         'name' => 'Firma 1',
-        'members' => ['Prodejce 1' => 'seller'],
+        'members' => ['Prodejce 1'],
         'products' => [
             ['name' => 'Produkt 1', 'description' => 'Testovací produkt 1.'],
             ['name' => 'Produkt 2', 'description' => 'Testovací produkt 2.'],
@@ -89,7 +93,7 @@ $companies = [
     ],
     [
         'name' => 'Firma 2',
-        'members' => ['Prodejce 2' => 'seller'],
+        'members' => ['Prodejce 2'],
         'products' => [
             ['name' => 'Produkt 3', 'description' => 'Testovací produkt 3.'],
             ['name' => 'Produkt 4', 'description' => 'Testovací produkt 4.'],
@@ -99,15 +103,14 @@ $companies = [
 
 $companyIds = [];
 $productIds = [];
-$member = $pdo->prepare('INSERT IGNORE INTO company_users (company_id, user_id, role) VALUES (:company_id, :user_id, :role)');
+$member = $pdo->prepare('INSERT IGNORE INTO company_users (company_id, user_id) VALUES (:company_id, :user_id)');
 foreach ($companies as $company) {
     $companyId = $getCompany($company['name']);
     $companyIds[$company['name']] = $companyId;
-    foreach ($company['members'] as $userName => $companyRole) {
+    foreach ($company['members'] as $userName) {
         $member->execute([
             'company_id' => $companyId,
             'user_id' => $userIds[$userName],
-            'role' => $companyRole,
         ]);
     }
     foreach ($company['products'] as $product) {

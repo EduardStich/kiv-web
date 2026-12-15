@@ -8,6 +8,7 @@
             $userRoleIds = array_map('intval', array_filter(explode(',', (string) $user['role_ids']), 'strlen'));
             $userRoleNames = array_filter(array_map('trim', explode(',', (string) $user['roles'])));
             $targetIsSuperAdmin = in_array('ADMIN_ADMIN', $userRoleNames, true);
+            /** Určí, zda smí aktuální administrátor měnit danou roli uživatele. */
             $canManageRole = static function (array $role) use ($canManageAdminRoles, $targetIsSuperAdmin, $userRoleNames): bool {
                 if ($role['role_name'] === 'ADMIN_ADMIN') {
                     return false;
@@ -22,11 +23,13 @@
                     || $canManageAdminRoles
                     || !in_array('ADMIN', $userRoleNames, true);
             };
+            // Vyberou role, které lze uživateli přidat nebo odebrat.
             $addableRoles = array_filter($roles, static fn(array $role): bool => !in_array((int) $role['id'], $userRoleIds, true) && $canManageRole($role));
             $removableRoles = array_filter($roles, static fn(array $role): bool => in_array((int) $role['id'], $userRoleIds, true) && $canManageRole($role));
             $userId = (int) $user['id'];
             $assignedCompanies = $sellerCompaniesByUser[$userId] ?? [];
             $assignedCompanyIds = array_column($assignedCompanies, 'id');
+            // Vybere firmy, ke kterým uživatel zatím není přiřazen.
             $availableCompanies = array_filter($companies, static fn(array $company): bool => !in_array((int) $company['id'], $assignedCompanyIds, true));
             ?>
             <tr>

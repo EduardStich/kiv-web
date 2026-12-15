@@ -15,7 +15,7 @@
             <input type="hidden" name="company_id" value="<?= e($product['company_id']) ?>">
             <label class="form-label" for="quantity">Počet kusů</label>
             <input class="form-control product-quantity" id="quantity" name="items[<?= e($product['id']) ?>]" type="number" min="1" max="<?= e($product['quantity']) ?>" value="1" required>
-            <button class="btn btn-primary mt-2" type="submit">Objednat</button>
+            <button class="btn btn-primary mt-2" type="submit">Vytvořit objednávku tohoto produktu</button>
         </form>
     <?php else: ?>
         <p><a href="/vstup/prihlaseni">Přihlaste se</a> pro vytvoření objednávky.</p>

@@ -12,6 +12,7 @@ class UzivatelController extends BaseController
     private AccountModel $accounts;
     private CompanyModel $companies;
 
+    /** Inicializuje modely účtů a firem. */
     public function __construct()
     {
         parent::__construct('uzivatel');
@@ -19,11 +20,13 @@ class UzivatelController extends BaseController
         $this->companies = new CompanyModel($this->database);
     }
 
+    /** Vrátí dostupné akce účtu a profilu. */
     protected function items(): array
     {
         return ['registraceUzivatele', 'prihlaseniUzivatele', 'odhlaseniUzivatele', 'jmenoUzivatele', 'hesloUzivatele', 'emailUzivatele', 'telefonUzivatele', 'smazatUzivatele'];
     }
 
+    /** Zobrazí profil nebo předá autentizační a profilové akce. */
     public function item(string $item): void
     {
         parent::item($item);
@@ -65,6 +68,7 @@ class UzivatelController extends BaseController
         ]);
     }
 
+    /** Ověří registrační údaje a vytvoří nový účet. */
     private function register(): void
     {
         $this->requirePost();
@@ -92,6 +96,7 @@ class UzivatelController extends BaseController
         $this->redirect('/vstup/prihlaseni');
     }
 
+    /** Ověří přihlašovací údaje a založí uživatelskou session. */
     private function login(): void
     {
         $this->requirePost();
@@ -111,6 +116,7 @@ class UzivatelController extends BaseController
         $this->redirect('/uzivatel/' . $userId);
     }
 
+    /** Změní profilové údaje, heslo nebo zruší účet. */
     private function updateProfile(string $action): void
     {
         $this->requirePost();

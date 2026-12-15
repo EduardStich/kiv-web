@@ -13,6 +13,7 @@ class ProduktController extends BaseController
     private CompanyModel $companies;
     private OrderModel $orders;
 
+    /** Inicializuje modely katalogu, firem a objednávek. */
     public function __construct()
     {
         parent::__construct('produkt');
@@ -21,11 +22,13 @@ class ProduktController extends BaseController
         $this->orders = new OrderModel($this->database);
     }
 
+    /** Vrátí dostupné stránky a akce katalogu. */
     protected function items(): array
     {
         return ['index', 'hledat', 'objednat'];
     }
 
+    /** Zobrazí produkty, detail produktu nebo zpracuje akci. */
     public function item(string $item): void
     {
         parent::item($item);
@@ -49,6 +52,7 @@ class ProduktController extends BaseController
         $this->render('produkt/detail', ['item' => 'detail', 'product' => $product]);
     }
 
+    /** Vrátí výsledky vyhledávání produktů ve formátu JSON. */
     private function search(): never
     {
         $term = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
@@ -57,6 +61,7 @@ class ProduktController extends BaseController
         exit;
     }
 
+    /** Ověří vstup a vytvoří objednávku přihlášeného uživatele. */
     private function placeOrder(): never
     {
         $this->requirePost();

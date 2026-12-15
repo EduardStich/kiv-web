@@ -6,16 +6,19 @@ use Http\BaseController;
 
 class ChybaController extends BaseController
 {
+    /** Nastaví sekci pro stránky s chybovými hlášeními. */
     public function __construct()
     {
         parent::__construct('chyba');
     }
 
+    /** Vrátí podporované chybové stránky. */
     protected function items(): array
     {
         return ['index', '400', '403', '404', '500', '503'];
     }
 
+    /** Nastaví HTTP kód a vykreslí odpovídající chybovou stránku. */
     public function item(string $item): void
     {
         parent::item($item);

@@ -11,6 +11,7 @@ class OrderModel extends BaseModel
         'completed' => 'Dokončená',
     ];
 
+    /** Vrátí všechny objednávky včetně údajů o zákaznících a prodejcích. */
     public function all(): array
     {
         return $this->rows(
@@ -18,6 +19,7 @@ class OrderModel extends BaseModel
         );
     }
 
+    /** Vrátí objednávky vytvořené uživatelem nebo spravované jeho firmou. */
     public function visibleTo(int $userId): array
     {
         return $this->rows(
@@ -26,6 +28,7 @@ class OrderModel extends BaseModel
         );
     }
 
+    /** Načte objednávku včetně položek, případně vrátí null. */
     public function find(int $orderId): ?array
     {
         $order = $this->row(
@@ -105,6 +108,7 @@ class OrderModel extends BaseModel
         }
     }
 
+    /** Ověří a uloží nový stav objednávky. */
     public function setStatus(int $orderId, string $status): void
     {
         if (!array_key_exists($status, self::STATUSES)) {

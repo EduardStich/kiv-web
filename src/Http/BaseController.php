@@ -12,6 +12,7 @@ abstract class BaseController
     protected AccessModel $access;
     protected string $section;
 
+    /** Připraví databázi, oprávnění a označení sekce pro šablony. */
     public function __construct(string $section)
     {
         $this->section = $section;
@@ -20,6 +21,7 @@ abstract class BaseController
         $this->access->ensureSystemRoles();
     }
 
+    /** Vrátí seznam akcí dostupných v konkrétním controlleru. */
     abstract protected function items(): array;
 
     /** Ověří trasu a zneplatní zablokovanou session. */
@@ -36,11 +38,13 @@ abstract class BaseController
         }
     }
 
+    /** Vrátí ID přihlášeného uživatele, případně null. */
     protected function userId(): ?int
     {
         return isset($_SESSION['user']) ? (int) $_SESSION['user'] : null;
     }
 
+    /** Vyžaduje přihlášení a vrátí ID aktuálního uživatele. */
     protected function requireLogin(): int
     {
         $userId = $this->userId();
@@ -50,6 +54,7 @@ abstract class BaseController
         return $userId;
     }
 
+    /** Vyžaduje přihlášeného administrátora a vrátí jeho ID. */
     protected function requireAdmin(): int
     {
         $userId = $this->requireLogin();
@@ -59,6 +64,7 @@ abstract class BaseController
         return $userId;
     }
 
+    /** Odmítne požadavek, který nebyl odeslán metodou POST. */
     protected function requirePost(): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -66,6 +72,7 @@ abstract class BaseController
         }
     }
 
+    /** Načte zadaný pohled v rámci společného layoutu. */
     protected function render(string $view, array $data = []): void
     {
         $content = __DIR__ . '/Views/' . $view . '.php';
@@ -78,17 +85,20 @@ abstract class BaseController
         require __DIR__ . '/Views/layout.php';
     }
 
+    /** Přidá jednorázovou zprávu pro následující stránku. */
     protected function flash(string $message): void
     {
         $_SESSION['popup'][] = $message;
     }
 
+    /** Přesměruje požadavek a ukončí jeho zpracování. */
     protected function redirect(string $path): never
     {
         header('Location: ' . $path);
         exit;
     }
 
+    /** Sestaví odkazy navigace podle přihlášení a oprávnění uživatele. */
     private function navigation(): array
     {
         $links = [

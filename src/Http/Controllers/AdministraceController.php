@@ -15,6 +15,7 @@ class AdministraceController extends BaseController
     private CompanyModel $companies;
     private OrderModel $orders;
 
+    /** Inicializuje modely používané administrací. */
     public function __construct()
     {
         parent::__construct('administrace');
@@ -24,11 +25,13 @@ class AdministraceController extends BaseController
         $this->orders = new OrderModel($this->database);
     }
 
+    /** Vyjmenuje stránky a změnové akce administrace. */
     protected function items(): array
     {
         return ['index', 'objednavky', 'prodejci', 'produkty', 'uzivatele', 'stavProdejce', 'stavProduktu', 'stavObjednavky', 'pridaniRole', 'odebraniRole', 'pridaniProdejce', 'odebraniProdejce'];
     }
 
+    /** Zobrazí administrativní přehled nebo předá změnu ke zpracování. */
     public function item(string $item): void
     {
         parent::item($item);
@@ -64,6 +67,7 @@ class AdministraceController extends BaseController
         $this->render('administrace/' . $item, $data);
     }
 
+    /** Zpracuje administrativní změny rolí, firem, produktů a objednávek. */
     private function update(string $action, int $adminId): void
     {
         if ($action === 'stavProdejce') {
@@ -126,12 +130,10 @@ class AdministraceController extends BaseController
         $this->redirect('/administrace/uzivatele');
     }
 
+    /** Vrátí důvod zamítnutí změny role, nebo null při povolené změně. */
     private function roleChangeDenial(int $adminId, int $userId, string $roleName): ?string
     {
         $isSuperAdmin = $this->access->isSuperAdmin($adminId);
-        if ($roleName === 'USER') {
-            return 'Základní uživatelská oprávnění nelze spravovat jako systémovou roli.';
-        }
         if ($roleName === 'ADMIN_ADMIN') {
             return 'Roli superadministrátora nelze spravovat.';
         }
@@ -151,6 +153,7 @@ class AdministraceController extends BaseController
     }
 
 
+    /** Ověří kladné celočíselné ID z uživatelského vstupu. */
     private function positiveId(mixed $value): int
     {
         $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

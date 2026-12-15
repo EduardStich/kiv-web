@@ -4,6 +4,7 @@ namespace Models;
 
 class CompanyModel extends BaseModel
 {
+    /** Vrátí firmy viditelné uživateli podle jeho oprávnění. */
     public function visibleTo(?int $userId, bool $admin = false): array
     {
         if ($admin) {
@@ -18,6 +19,7 @@ class CompanyModel extends BaseModel
         );
     }
 
+    /** Vrátí firmy včetně přiřazených prodejců pro administraci. */
     public function allForAdmin(): array
     {
         return $this->rows(
@@ -25,6 +27,7 @@ class CompanyModel extends BaseModel
         );
     }
 
+    /** Vrátí přiřazení prodejců k firmám. */
     public function allSellerAssignments(): array
     {
         return $this->rows(
@@ -32,6 +35,7 @@ class CompanyModel extends BaseModel
         );
     }
 
+    /** Vrátí firmy spravované zadaným uživatelem. */
     public function managedBy(int $userId): array
     {
         return $this->rows(
@@ -40,11 +44,13 @@ class CompanyModel extends BaseModel
         );
     }
 
+    /** Načte firmu podle ID, nebo vrátí null. */
     public function find(int $companyId): ?array
     {
         return $this->row('SELECT id, company_name, active FROM companies WHERE id = :id', ['id' => $companyId]);
     }
 
+    /** Ověří, zda má uživatel přiřazení k firmě a smí ji spravovat. */
     public function isManager(int $companyId, int $userId): bool
     {
         return $this->row(
@@ -53,14 +59,16 @@ class CompanyModel extends BaseModel
         ) !== null;
     }
 
+    /** Přiřadí uživatele k firmě jako prodejce. */
     public function assignSeller(int $companyId, int $userId): bool
     {
         return $this->query(
-            "INSERT IGNORE INTO company_users (company_id, user_id, role) VALUES (:company_id, :user_id, 'seller')",
+            'INSERT IGNORE INTO company_users (company_id, user_id) VALUES (:company_id, :user_id)',
             ['company_id' => $companyId, 'user_id' => $userId]
         )->rowCount() > 0;
     }
 
+    /** Odebere prodejce, pokud tím firmě nezůstane prázdné členství. */
     public function removeSeller(int $companyId, int $userId): string
     {
         $this->pdo->beginTransaction();
@@ -72,14 +80,14 @@ class CompanyModel extends BaseModel
             }
 
             $assignment = $this->row(
-                'SELECT COUNT(*) AS seller_count, COUNT(CASE WHEN user_id = :user_id THEN 1 END) AS assigned FROM company_users WHERE company_id = :company_id',
+                'SELECT COUNT(*) AS member_count, COUNT(CASE WHEN user_id = :user_id THEN 1 END) AS assigned FROM company_users WHERE company_id = :company_id',
                 ['user_id' => $userId, 'company_id' => $companyId]
             );
             if ((int) $assignment['assigned'] === 0) {
                 $this->pdo->commit();
                 return 'not_assigned';
             }
-            if ((int) $assignment['seller_count'] <= 1) {
+            if ((int) $assignment['member_count'] <= 1) {
                 $this->pdo->commit();
                 return 'last_seller';
             }
@@ -96,6 +104,7 @@ class CompanyModel extends BaseModel
         }
     }
 
+    /** Vytvoří firmu a přiřadí k ní zakládajícího uživatele. */
     public function createForUser(int $userId, string $name): int
     {
         $this->pdo->beginTransaction();
@@ -103,7 +112,7 @@ class CompanyModel extends BaseModel
             $this->query('INSERT INTO companies (company_name) VALUES (:name)', ['name' => $name]);
             $companyId = (int) $this->pdo->lastInsertId();
             $this->query(
-                "INSERT INTO company_users (company_id, user_id, role) VALUES (:company_id, :user_id, 'seller')",
+                'INSERT INTO company_users (company_id, user_id) VALUES (:company_id, :user_id)',
                 ['company_id' => $companyId, 'user_id' => $userId]
             );
             $this->pdo->commit();
@@ -114,11 +123,13 @@ class CompanyModel extends BaseModel
         }
     }
 
+    /** Změní název firmy. */
     public function rename(int $companyId, string $name): void
     {
         $this->query('UPDATE companies SET company_name = :name WHERE id = :id', ['name' => $name, 'id' => $companyId]);
     }
 
+    /** Přepne aktivní stav firmy. */
     public function toggleActive(int $companyId): void
     {
         $this->query('UPDATE companies SET active = 1 - active WHERE id = :id', ['id' => $companyId]);

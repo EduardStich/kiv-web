@@ -12,7 +12,6 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     email VARCHAR(254) NOT NULL,
     phone VARCHAR(20),
-    active BOOLEAN NOT NULL DEFAULT 1,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -34,7 +33,6 @@ CREATE TABLE roles_users (
 CREATE TABLE company_users (
     company_id INT UNSIGNED NOT NULL,
     user_id INT UNSIGNED NOT NULL,
-    role ENUM('seller') NOT NULL DEFAULT 'seller',
     PRIMARY KEY (company_id, user_id),
     CONSTRAINT fk_company_users_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
     CONSTRAINT fk_company_users_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

@@ -11,6 +11,7 @@ class ObjednavkaController extends BaseController
     private CompanyModel $companies;
     private OrderModel $orders;
 
+    /** Inicializuje modely objednávek a firem. */
     public function __construct()
     {
         parent::__construct('objednavka');
@@ -18,11 +19,13 @@ class ObjednavkaController extends BaseController
         $this->orders = new OrderModel($this->database);
     }
 
+    /** Vrátí dostupné stránky a akce objednávek. */
     protected function items(): array
     {
         return ['index', 'stav'];
     }
 
+    /** Zobrazí seznam/detail objednávek nebo předá změnu stavu. */
     public function item(string $item): void
     {
         parent::item($item);
@@ -54,6 +57,7 @@ class ObjednavkaController extends BaseController
         ]);
     }
 
+    /** Ověří oprávnění a změní stav objednávky z POST požadavku. */
     private function changeStatus(int $userId): never
     {
         $this->requirePost();

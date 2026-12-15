@@ -11,6 +11,7 @@ class ProdejceController extends BaseController
     private CompanyModel $companies;
     private CatalogModel $catalog;
 
+    /** Inicializuje modely firem a katalogu. */
     public function __construct()
     {
         parent::__construct('prodejce');
@@ -18,11 +19,13 @@ class ProdejceController extends BaseController
         $this->catalog = new CatalogModel($this->database);
     }
 
+    /** Vrátí stránky a akce dostupné v sekci prodejců. */
     protected function items(): array
     {
         return ['index', 'pridatProdejce', 'jmenoProdejce', 'vytvoritProdukt', 'pridatProdukt', 'odebratProdukt', 'stavProduktu', 'nahratObrazek'];
     }
 
+    /** Zobrazí prodejce nebo zpracuje akci správy firmy a produktů. */
     public function item(string $item): void
     {
         parent::item($item);
@@ -56,6 +59,7 @@ class ProdejceController extends BaseController
         ]);
     }
 
+    /** Zpracuje změny firmy, produktů, zásob a produktových obrázků. */
     private function manage(string $action): void
     {
         $this->requirePost();
@@ -140,6 +144,7 @@ class ProdejceController extends BaseController
         $this->redirect('/prodejce/' . $companyId);
     }
 
+    /** Ověří kladné celočíselné ID z uživatelského vstupu. */
     private function positiveId(mixed $value): int
     {
         $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -149,6 +154,7 @@ class ProdejceController extends BaseController
         return (int) $id;
     }
 
+    /** Ověří a uloží nahraný JPG obrázek produktu. */
     private function receiveProductImage(?array $file, bool $required): ?string
     {
         if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -177,6 +183,7 @@ class ProdejceController extends BaseController
         return '/uploads/products/' . $filename;
     }
 
+    /** Odstraní obrázek produktu, pokud odpovídá spravované cestě. */
     private function removeProductImage(?string $imagePath): void
     {
         if ($imagePath === null || preg_match('~^/uploads/products/[a-f0-9]{32}\.jpg$~D', $imagePath) !== 1) {

@@ -4,6 +4,7 @@ namespace Models;
 
 class CatalogModel extends BaseModel
 {
+    /** Vrátí aktivní produkty dostupné ve veřejném katalogu. */
     public function publicProducts(): array
     {
         return $this->rows(
@@ -11,6 +12,7 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Vyhledá dostupné produkty podle názvu produktu nebo firmy. */
     public function search(string $term): array
     {
         $like = '%' . $term . '%';
@@ -20,6 +22,7 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Vrátí produkty včetně neaktivních pro administraci. */
     public function allForAdmin(): array
     {
         return $this->rows(
@@ -27,6 +30,7 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Vrátí produkty firmy, případně včetně neaktivních. */
     public function forCompany(int $companyId, bool $includeInactive = false): array
     {
         $sql = 'SELECT id, company_id, product_name, description, quantity, active, image_path FROM products WHERE company_id = :company_id';
@@ -36,6 +40,7 @@ class CatalogModel extends BaseModel
         return $this->rows($sql . ' ORDER BY product_name', ['company_id' => $companyId]);
     }
 
+    /** Načte produkt včetně údajů o firmě, nebo vrátí null. */
     public function find(int $productId): ?array
     {
         return $this->row(
@@ -44,6 +49,7 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Vytvoří produkt firmy s počátečním množstvím a obrázkem. */
     public function create(int $companyId, string $name, string $description, int $quantity, ?string $imagePath = null): void
     {
         $this->query(
@@ -52,6 +58,7 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Upraví skladové množství produktu bez poklesu pod nulu. */
     public function adjustQuantity(int $companyId, int $productId, int $change): void
     {
         $this->query(
@@ -60,11 +67,13 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Přepne aktivní stav produktu. */
     public function toggleActive(int $productId): void
     {
         $this->query('UPDATE products SET active = 1 - active WHERE id = :id', ['id' => $productId]);
     }
 
+    /** Nastaví aktivní stav produktu konkrétní firmy. */
     public function setActive(int $companyId, int $productId, bool $active): void
     {
         $this->query(
@@ -73,6 +82,7 @@ class CatalogModel extends BaseModel
         );
     }
 
+    /** Uloží cestu k obrázku produktu konkrétní firmy. */
     public function setImagePath(int $companyId, int $productId, string $imagePath): void
     {
         $this->query(

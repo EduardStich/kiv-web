@@ -6,16 +6,19 @@ use Http\BaseController;
 
 class VstupController extends BaseController
 {
+    /** Nastaví sekci vstupních a úvodních stránek. */
     public function __construct()
     {
         parent::__construct('vstup');
     }
 
+    /** Vrátí veřejné stránky vstupu. */
     protected function items(): array
     {
         return ['index', 'registrace', 'prihlaseni'];
     }
 
+    /** Přesměruje přihlášené uživatele a zobrazí požadovanou stránku. */
     public function item(string $item): void
     {
         parent::item($item);

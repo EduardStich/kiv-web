@@ -7,6 +7,8 @@ use PDO;
 class BaseModel
 {
     protected PDO $pdo;
+
+    /** Uloží PDO připojení používané databázovými metodami. */
     public function __construct(PDO $pdo)
     {
         $this->pdo = $pdo;
@@ -20,11 +22,13 @@ class BaseModel
         return $stmt;
     }
 
+    /** Spustí dotaz a vrátí všechny řádky jako asociativní pole. */
     protected function rows(string $sql, array $params = []): array
     {
         return $this->query($sql, $params)->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Spustí dotaz a vrátí první řádek, případně null. */
     protected function row(string $sql, array $params = []): ?array
     {
         $result = $this->query($sql, $params)->fetch(PDO::FETCH_ASSOC);
